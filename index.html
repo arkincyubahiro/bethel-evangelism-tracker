@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bethel Church Evangelism Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+    <div id="app" class="max-w-6xl mx-auto"></div>
+
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // ⚠️ REPLACE THESE WITH YOUR SUPABASE CREDENTIALS ⚠️
+        const SUPABASE_URL = 'https://ucuxbwacxbovdvkdjvef.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_dPLTI_vLPcYHws5CPI09gw_nKFU_uez';
+
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Lucide Icons as inline SVGs
+        const PlusIcon = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        );
+
+        const XIcon = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        );
+
+        const SaveIcon = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+        );
+
+        const EditIcon = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+        );
+
+        const CalendarIcon = () => (
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        );
+
+        const UsersIcon = () => (
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+        );
+
+        const HeartIcon = () => (
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        );
+
+        const RefreshIcon = () => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+        );
+
+        function EvangelismTracker() {
+            const [campaigns, setCampaigns] = useState([]);
+            const [showAddForm, setShowAddForm] = useState(false);
+            const [editingId, setEditingId] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [lastUpdate, setLastUpdate] = useState(new Date());
+            const [newCampaign, setNewCampaign] = useState({
+                name: '',
+                date: '',
+                peopleReached: '',
+                peopleSaved: '',
+                description: ''
+            });
+
+            useEffect(() => {
+                loadCampaigns();
+                
+                // Subscribe to real-time changes
+                const subscription = supabase
+                    .channel('campaigns-changes')
+                    .on('postgres_changes', 
+                        { event: '*', schema: 'public', table: 'campaigns' }, 
+                        (payload) => {
+                            console.log('Change received!', payload);
+                            loadCampaigns(true);
+                        }
+                    )
+                    .subscribe();
+
+                return () => {
+                    subscription.unsubscribe();
+                };
+            }, []);
+
+            const loadCampaigns = async (silent = false) => {
+                if (!silent) setLoading(true);
+                try {
+                    const { data, error } = await supabase
+                        .from('campaigns')
+                        .select('*')
+                        .order('date', { ascending: false });
+
+                    if (error) throw error;
+
+                    setCampaigns(data || []);
+                    setLastUpdate(new Date());
+                } catch (error) {
+                    console.error('Error loading campaigns:', error);
+                    alert('Error loading campaigns. Please check your internet connection.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleAddCampaign = async () => {
+                if (!newCampaign.name || !newCampaign.date) {
+                    alert('Please fill in campaign name and date');
+                    return;
+                }
+
+                try {
+                    const campaign = {
+                        id: Date.now(),
+                        name: newCampaign.name,
+                        date: newCampaign.date,
+                        people_reached: parseInt(newCampaign.peopleReached) || 0,
+                        people_saved: parseInt(newCampaign.peopleSaved) || 0,
+                        description: newCampaign.description
+                    };
+
+                    const { error } = await supabase
+                        .from('campaigns')
+                        .insert([campaign]);
+
+                    if (error) throw error;
+
+                    setNewCampaign({ name: '', date: '', peopleReached: '', peopleSaved: '', description: '' });
+                    setShowAddForm(false);
+                    await loadCampaigns(true);
+                } catch (error) {
+                    console.error('Error adding campaign:', error);
+                    alert('Error adding campaign. Please try again.');
+                }
+            };
+
+            const handleEditCampaign = async (id, field, value) => {
+                try {
+                    const dbField = field === 'peopleReached' ? 'people_reached' : 
+                                   field === 'peopleSaved' ? 'people_saved' : field;
+                    
+                    const updateData = {
+                        [dbField]: field === 'peopleReached' || field === 'peopleSaved' ? 
+                                   parseInt(value) || 0 : value,
+                        last_modified: new Date().toISOString()
+                    };
+
+                    const { error } = await supabase
+                        .from('campaigns')
+                        .update(updateData)
+                        .eq('id', id);
+
+                    if (error) throw error;
+
+                    await loadCampaigns(true);
+                } catch (error) {
+                    console.error('Error updating campaign:', error);
+                    alert('Error updating campaign. Please try again.');
+                }
+            };
+
+            const handleDeleteCampaign = async (id) => {
+                if (!confirm('Are you sure you want to delete this campaign?')) return;
+
+                try {
+                    const { error } = await supabase
+                        .from('campaigns')
+                        .delete()
+                        .eq('id', id);
+
+                    if (error) throw error;
+
+                    await loadCampaigns(true);
+                } catch (error) {
+                    console.error('Error deleting campaign:', error);
+                    alert('Error deleting campaign. Please try again.');
+                }
+            };
+
+            const stats = {
+                totalCampaigns: campaigns.length,
+                totalReached: campaigns.reduce((sum, c) => sum + (c.people_reached || 0), 0),
+                totalSaved: campaigns.reduce((sum, c) => sum + (c.people_saved || 0), 0)
+            };
+
+            if (loading) {
+                return (
+                    <div className="flex items-center justify-center min-h-screen">
+                        <div className="text-center">
+                            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-indigo-600 mx-auto mb-4"></div>
+                            <p className="text-indigo-900 text-lg font-semibold">Loading campaigns...</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div>
+                    <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+                        <div className="flex justify-between items-start">
+                            <div>
+                                <h1 className="text-4xl font-bold text-indigo-900 mb-2">Bethel Church</h1>
+                                <h2 className="text-2xl text-indigo-700">Evangelism Team Activity Tracker</h2>
+                                <p className="text-sm text-gray-500 mt-2 flex items-center gap-1">
+                                    <span>🔄</span> Real-time sync • Last updated: {lastUpdate.toLocaleTimeString()}
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => loadCampaigns()}
+                                className="text-indigo-600 hover:text-indigo-800 transition p-2 hover:bg-indigo-50 rounded-lg"
+                                title="Refresh data"
+                            >
+                                <RefreshIcon />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div className="bg-white rounded-lg shadow-md p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-gray-600 text-sm font-medium">Total Campaigns</p>
+                                    <p className="text-3xl font-bold text-indigo-900">{stats.totalCampaigns}</p>
+                                </div>
+                                <div className="text-indigo-500"><CalendarIcon /></div>
+                            </div>
+                        </div>
+                        
+                        <div className="bg-white rounded-lg shadow-md p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-gray-600 text-sm font-medium">People Reached</p>
+                                    <p className="text-3xl font-bold text-blue-900">{stats.totalReached}</p>
+                                </div>
+                                <div className="text-blue-500"><UsersIcon /></div>
+                            </div>
+                        </div>
+                        
+                        <div className="bg-white rounded-lg shadow-md p-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-gray-600 text-sm font-medium">People Saved</p>
+                                    <p className="text-3xl font-bold text-green-900">{stats.totalSaved}</p>
+                                </div>
+                                <div className="text-green-500"><HeartIcon /></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                        <p className="text-green-900 text-sm">
+                            <strong>✨ Real-time Collaboration:</strong> All team members see changes instantly! 
+                            When anyone adds or edits a campaign, everyone's screen updates automatically.
+                        </p>
+                    </div>
+
+                    <div className="mb-6">
+                        <button
+                            onClick={() => setShowAddForm(!showAddForm)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg flex items-center gap-2 shadow-md transition"
+                        >
+                            {showAddForm ? <XIcon /> : <PlusIcon />}
+                            {showAddForm ? 'Cancel' : 'Add New Campaign'}
+                        </button>
+                    </div>
+
+                    {showAddForm && (
+                        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                            <h3 className="text-xl font-bold text-gray-800 mb-4">New Campaign</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input
+                                    type="text"
+                                    placeholder="Campaign Name"
+                                    value={newCampaign.name}
+                                    onChange={(e) => setNewCampaign({ ...newCampaign, name: e.target.value })}
+                                    className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <input
+                                    type="date"
+                                    value={newCampaign.date}
+                                    onChange={(e) => setNewCampaign({ ...newCampaign, date: e.target.value })}
+                                    className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <input
+                                    type="number"
+                                    placeholder="People Reached"
+                                    value={newCampaign.peopleReached}
+                                    onChange={(e) => setNewCampaign({ ...newCampaign, peopleReached: e.target.value })}
+                                    className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <input
+                                    type="number"
+                                    placeholder="People Saved"
+                                    value={newCampaign.peopleSaved}
+                                    onChange={(e) => setNewCampaign({ ...newCampaign, peopleSaved: e.target.value })}
+                                    className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </div>
+                            <textarea
+                                placeholder="Campaign Description/Notes"
+                                value={newCampaign.description}
+                                onChange={(e) => setNewCampaign({ ...newCampaign, description: e.target.value })}
+                                className="w-full border border-gray-300 rounded-lg px-4 py-2 mt-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 h-24"
+                            />
+                            <button
+                                onClick={handleAddCampaign}
+                                className="mt-4 bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition"
+                            >
+                                <SaveIcon />
+                                Save Campaign
+                            </button>
+                        </div>
+                    )}
+
+                    <div className="space-y-4">
+                        <h3 className="text-2xl font-bold text-gray-800">Campaign History</h3>
+                        {campaigns.length === 0 ? (
+                            <div className="bg-white rounded-lg shadow-md p-8 text-center text-gray-500">
+                                No campaigns recorded yet. Click "Add New Campaign" to get started!
+                            </div>
+                        ) : (
+                            campaigns.map((campaign) => (
+                                <div key={campaign.id} className="bg-white rounded-lg shadow-md p-6">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className="flex-1">
+                                            {editingId === campaign.id ? (
+                                                <input
+                                                    type="text"
+                                                    value={campaign.name}
+                                                    onChange={(e) => handleEditCampaign(campaign.id, 'name', e.target.value)}
+                                                    className="text-2xl font-bold text-indigo-900 border-b-2 border-indigo-500 focus:outline-none w-full"
+                                                />
+                                            ) : (
+                                                <h4 className="text-2xl font-bold text-indigo-900">{campaign.name}</h4>
+                                            )}
+                                            {editingId === campaign.id ? (
+                                                <input
+                                                    type="date"
+                                                    value={campaign.date}
+                                                    onChange={(e) => handleEditCampaign(campaign.id, 'date', e.target.value)}
+                                                    className="text-gray-600 mt-1 border-b border-gray-300 focus:outline-none"
+                                                />
+                                            ) : (
+                                                <p className="text-gray-600 mt-1">
+                                                    {new Date(campaign.date).toLocaleDateString('en-US', { 
+                                                        year: 'numeric', 
+                                                        month: 'long', 
+                                                        day: 'numeric' 
+                                                    })}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={() => setEditingId(editingId === campaign.id ? null : campaign.id)}
+                                                className="text-indigo-600 hover:text-indigo-800 transition"
+                                            >
+                                                {editingId === campaign.id ? <SaveIcon /> : <EditIcon />}
+                                            </button>
+                                            <button
+                                                onClick={() => handleDeleteCampaign(campaign.id)}
+                                                className="text-red-600 hover:text-red-800 transition"
+                                            >
+                                                <XIcon />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4 mb-4">
+                                        <div className="bg-blue-50 rounded-lg p-4">
+                                            <p className="text-sm text-gray-600 mb-1">People Reached</p>
+                                            {editingId === campaign.id ? (
+                                                <input
+                                                    type="number"
+                                                    value={campaign.people_reached}
+                                                    onChange={(e) => handleEditCampaign(campaign.id, 'peopleReached', e.target.value)}
+                                                    className="text-2xl font-bold text-blue-900 w-full bg-transparent border-b border-blue-300 focus:outline-none"
+                                                />
+                                            ) : (
+                                                <p className="text-2xl font-bold text-blue-900">{campaign.people_reached}</p>
+                                            )}
+                                        </div>
+                                        <div className="bg-green-50 rounded-lg p-4">
+                                            <p className="text-sm text-gray-600 mb-1">People Saved</p>
+                                            {editingId === campaign.id ? (
+                                                <input
+                                                    type="number"
+                                                    value={campaign.people_saved}
+                                                    onChange={(e) => handleEditCampaign(campaign.id, 'peopleSaved', e.target.value)}
+                                                    className="text-2xl font-bold text-green-900 w-full bg-transparent border-b border-green-300 focus:outline-none"
+                                                />
+                                            ) : (
+                                                <p className="text-2xl font-bold text-green-900">{campaign.people_saved}</p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p className="text-sm font-medium text-gray-700 mb-2">Description/Notes</p>
+                                        {editingId === campaign.id ? (
+                                            <textarea
+                                                value={campaign.description || ''}
+                                                onChange={(e) => handleEditCampaign(campaign.id, 'description', e.target.value)}
+                                                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 h-24"
+                                            />
+                                        ) : (
+                                            <p className="text-gray-700 whitespace-pre-wrap">
+                                                {campaign.description || 'No description added yet.'}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<EvangelismTracker />, document.getElementById('app'));
+    </script>
+</body>
+</html>
